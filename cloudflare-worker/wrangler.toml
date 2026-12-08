@@ -1,0 +1,8 @@
+
+name = "gps-student-activity-api"
+main = "worker.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[vars]
+GAS_URL = "https://script.google.com/macros/s/AKfycbyhKK8zHhBlF-QsqbAyklzma5zfmz3d3H-fedDnl8ZfrV-NQacUwweFxvU5Xoz-DVj_/exec"
