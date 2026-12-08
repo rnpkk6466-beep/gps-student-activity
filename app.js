@@ -6,64 +6,62 @@ const activityModal = () => bootstrap.Modal.getOrCreateInstance($('activityModal
 function showLoading(on) { $('loadingOverlay').classList.toggle('d-none', !on); }
 function notify(icon, title, text='') { return Swal.fire({icon,title,text,confirmButtonColor:'#2367a5'}); }
 
-async function api(action, payload = {}) {
-  const apiUrl = window.APP_CONFIG?.API_URL;
 
-  if (!apiUrl) {
-    throw new Error("ไม่พบ API_URL กรุณาตรวจสอบ config.js");
+async function api(action, payload = {}) {
+  const url = window.APP_CONFIG?.API_URL;
+
+  if (!url) {
+    throw new Error("ไม่พบ API_URL ใน config.js");
   }
 
+  let response;
+
   try {
-    const response = await fetch(apiUrl, {
+    response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "text/plain;charset=UTF-8"
       },
       body: JSON.stringify({
         ...payload,
-        action: action
+        action
       }),
       cache: "no-store"
     });
-
-    const responseText = await response.text();
-
-    if (!response.ok) {
-      throw new Error(
-        `HTTP ${response.status}: ${responseText.slice(0, 300)}`
-      );
-    }
-
-    let result;
-
-    try {
-      result = JSON.parse(responseText);
-    } catch {
-      throw new Error(
-        "API ส่งข้อมูลกลับมาไม่ใช่ JSON กรุณาตรวจสอบ Cloudflare Worker"
-      );
-    }
-
-    if (result.success !== true) {
-      throw new Error(
-        result.error?.message ||
-        result.message ||
-        "ระบบ API แจ้งข้อผิดพลาด"
-      );
-    }
-
-    return result.data;
-
   } catch (error) {
-    console.error("GPS Activity API Error:", error);
-
+    console.error("FETCH ERROR:", error);
     throw new Error(
-      error.message === "Failed to fetch"
-        ? "ไม่สามารถเชื่อมต่อ API ได้ กรุณาตรวจสอบ Cloudflare Worker และ CORS"
-        : error.message
+      "ติดต่อ Worker ไม่ได้: " + error.message +
+      " | URL: " + url
     );
   }
+
+  const raw = await response.text();
+
+  console.log("API HTTP:", response.status);
+  console.log("API BODY:", raw);
+
+  let result;
+
+  try {
+    result = JSON.parse(raw);
+  } catch {
+    throw new Error(
+      "Worker ไม่ได้ส่ง JSON กลับมา: " + raw.slice(0, 250)
+    );
+  }
+
+  if (!response.ok || result.success !== true) {
+    throw new Error(
+      result.error?.message ||
+      result.message ||
+      "API HTTP " + response.status
+    );
+  }
+
+  return result.data;
 }
+
 
 function setGpsStatus(type, title, detail) {
   const el=$('gpsStatus'); el.className='gps-status '+(type||'');
