@@ -5,16 +5,66 @@ const activityModal = () => bootstrap.Modal.getOrCreateInstance($('activityModal
 
 function showLoading(on) { $('loadingOverlay').classList.toggle('d-none', !on); }
 function notify(icon, title, text='') { return Swal.fire({icon,title,text,confirmButtonColor:'#2367a5'}); }
-async function api(action, payload={}) {
-  if (!window.APP_CONFIG.API_URL || window.APP_CONFIG.API_URL.includes('YOUR-WORKER')) throw new Error('กรุณาตั้งค่า API_URL ในไฟล์ config.js ก่อนใช้งาน');
-  const res = await fetch(window.APP_CONFIG.API_URL, {
-    method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'},
-    body:JSON.stringify({action,...payload})
-  });
-  const data = await res.json();
-  if (!data.success) throw new Error(data.error?.message || 'เกิดข้อผิดพลาด');
-  return data.data;
+
+async function api(action, payload = {}) {
+  const apiUrl = window.APP_CONFIG?.API_URL;
+
+  if (!apiUrl) {
+    throw new Error("ไม่พบ API_URL กรุณาตรวจสอบ config.js");
+  }
+
+  try {
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+      body: JSON.stringify({
+        ...payload,
+        action: action
+      }),
+      cache: "no-store"
+    });
+
+    const responseText = await response.text();
+
+    if (!response.ok) {
+      throw new Error(
+        `HTTP ${response.status}: ${responseText.slice(0, 300)}`
+      );
+    }
+
+    let result;
+
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        "API ส่งข้อมูลกลับมาไม่ใช่ JSON กรุณาตรวจสอบ Cloudflare Worker"
+      );
+    }
+
+    if (result.success !== true) {
+      throw new Error(
+        result.error?.message ||
+        result.message ||
+        "ระบบ API แจ้งข้อผิดพลาด"
+      );
+    }
+
+    return result.data;
+
+  } catch (error) {
+    console.error("GPS Activity API Error:", error);
+
+    throw new Error(
+      error.message === "Failed to fetch"
+        ? "ไม่สามารถเชื่อมต่อ API ได้ กรุณาตรวจสอบ Cloudflare Worker และ CORS"
+        : error.message
+    );
+  }
 }
+
 function setGpsStatus(type, title, detail) {
   const el=$('gpsStatus'); el.className='gps-status '+(type||'');
   el.innerHTML=`<span class="status-dot"></span><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(detail)}</small></div>`;
