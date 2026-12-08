@@ -1,42 +1,158 @@
+
 /**
- * Cloudflare Worker CORS proxy.
- * Set GAS_URL to the deployed Apps Script /exec URL.
+ * GPS ACTIVITY API PROXY
+ * Cloudflare Worker
+ *
+ * Frontend:
+ * https://rnpkk6466-beep.github.io
+ *
+ * Backend:
+ * Google Apps Script
  */
+
+const DEFAULT_GAS_URL =
+  "https://script.google.com/macros/s/AKfycbyhKK8zHhBlF-QsqbAyklzma5zfmz3d3H-fedDnl8ZfrV-NQacUwweFxvU5Xoz-DVj_/exec";
+
+const ALLOWED_ORIGIN =
+  "https://rnpkk6466-beep.github.io";
+
+function makeCorsHeaders() {
+  return {
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...makeCorsHeaders(),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
-    const cors = {
-      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
-      "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Max-Age": "86400"
-    };
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (request.method === "GET") {
-      return new Response(JSON.stringify({ success: true, service: "GPS Activity API Proxy" }), {
-        headers: { ...cors, "Content-Type": "application/json" }
+    const origin = request.headers.get("Origin") || "";
+
+    // ตรวจสอบ Origin ของเว็บไซต์
+    if (origin && origin !== ALLOWED_ORIGIN) {
+      return json({
+        success: false,
+        error: {
+          message: "CORS: Origin not allowed",
+          origin
+        }
+      }, 403);
+    }
+
+    // รองรับ CORS Preflight
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: makeCorsHeaders()
       });
     }
-    if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
-    if (!env.GAS_URL) return new Response(JSON.stringify({ success: false, error: { message: "GAS_URL is not configured" } }), {
-      status: 500, headers: { ...cors, "Content-Type": "application/json" }
-    });
+
+    // Health Check
+    if (request.method === "GET") {
+      return json({
+        success: true,
+        service: "GPS Activity API Proxy",
+        status: "online",
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    if (request.method !== "POST") {
+      return json({
+        success: false,
+        error: {
+          message: "Method not allowed"
+        }
+      }, 405);
+    }
+
+    const gasUrl = env.GAS_URL || DEFAULT_GAS_URL;
+
     try {
-      const body = await request.text();
-      const upstream = await fetch(env.GAS_URL, {
+      const rawBody = await request.text();
+
+      let payload;
+
+      try {
+        payload = JSON.parse(rawBody);
+      } catch (error) {
+        return json({
+          success: false,
+          error: {
+            message: "Invalid JSON request"
+          }
+        }, 400);
+      }
+
+      if (!payload.action) {
+        return json({
+          success: false,
+          error: {
+            message: "Missing API action"
+          }
+        }, 400);
+      }
+
+      // ส่งข้อมูลไปยัง Google Apps Script
+      const gasResponse = await fetch(gasUrl, {
         method: "POST",
-        headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body
+        headers: {
+          "Content-Type": "text/plain;charset=UTF-8"
+        },
+        body: JSON.stringify(payload),
+        redirect: "follow"
       });
-      const resultText = await upstream.text();
-      return new Response(resultText, {
-        status: 200,
-        headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-      });
-    } catch (err) {
-      return new Response(JSON.stringify({ success: false, error: { message: "เชื่อมต่อ Apps Script ไม่สำเร็จ: " + err.message } }), {
-        status: 502, headers: { ...cors, "Content-Type": "application/json" }
-      });
+
+      const gasText = await gasResponse.text();
+
+      if (!gasResponse.ok) {
+        return json({
+          success: false,
+          error: {
+            message: "Google Apps Script HTTP Error",
+            status: gasResponse.status,
+            detail: gasText.slice(0, 500)
+          }
+        }, 502);
+      }
+
+      let result;
+
+      try {
+        result = JSON.parse(gasText);
+      } catch (error) {
+        return json({
+          success: false,
+          error: {
+            message: "Google Apps Script did not return JSON",
+            detail: gasText.slice(0, 500)
+          }
+        }, 502);
+      }
+
+      return json(result, 200);
+
+    } catch (error) {
+      return json({
+        success: false,
+        error: {
+          message: "Cannot connect to Google Apps Script",
+          detail: error.message
+        }
+      }, 502);
     }
   }
 };
-
