@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173b70">
+  <title>ระบบลงทะเบียนเข้าร่วมกิจกรรม</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="navbar navbar-dark app-nav">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" href="#"><span class="brand-mark">GPS</span> Activity Registration</a>
+    <button class="btn btn-sm btn-outline-light" id="adminOpenBtn">เจ้าหน้าที่</button>
+  </div>
+</nav>
+<main class="container py-4 py-lg-5">
+  <section class="hero-card mb-4">
+    <div class="hero-content">
+      <span class="eyebrow">SPECIAL ACTIVITY • STUDENT CHECK-IN</span>
+      <h1 id="schoolTitle">ระบบลงทะเบียน<br>เข้าร่วมกิจกรรม</h1>
+      <p>ยืนยันตัวตนด้วยรหัสนักเรียน ตรวจสอบพื้นที่ GPS และถ่ายภาพเพื่อบันทึกการเข้าร่วม</p>
+      <div class="hero-pills"><span>ตำแหน่ง GPS</span><span>ถ่ายภาพใบหน้า</span><span>บันทึกอัตโนมัติ</span></div>
+    </div>
+    <div class="hero-icon" aria-hidden="true">📍</div>
+  </section>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <section class="panel-card">
+        <div class="section-heading"><div><span class="step">ขั้นตอนที่ 1</span><h2>เลือกกิจกรรมและยืนยันรหัส</h2></div><span class="heading-icon">📝</span></div>
+        <label class="form-label" for="activitySelect">กิจกรรมที่เข้าร่วม</label>
+        <select id="activitySelect" class="form-select form-select-lg"><option value="">กำลังโหลดกิจกรรม...</option></select>
+        <div class="row g-3 mt-1">
+          <div class="col-sm-8">
+            <label class="form-label" for="studentId">รหัสประจำตัวนักเรียน</label>
+            <input id="studentId" class="form-control form-control-lg" inputmode="numeric" autocomplete="off" placeholder="กรอกรหัสนักเรียน">
+          </div>
+          <div class="col-sm-4 d-flex align-items-end">
+            <button class="btn btn-primary btn-lg w-100" id="lookupBtn">ตรวจสอบรหัส</button>
+          </div>
+        </div>
+        <div id="studentInfo" class="student-info d-none mt-3"></div>
+      </section>
+
+      <section class="panel-card mt-4">
+        <div class="section-heading"><div><span class="step">ขั้นตอนที่ 2</span><h2>ตรวจสอบตำแหน่ง GPS</h2></div><span class="heading-icon">🛰️</span></div>
+        <div class="gps-status" id="gpsStatus"><span class="status-dot"></span><div><strong>ยังไม่ได้ตรวจสอบตำแหน่ง</strong><small>กดปุ่มเพื่อตรวจสอบตำแหน่งปัจจุบัน</small></div></div>
+        <button class="btn btn-outline-primary w-100 mt-3" id="gpsBtn"><span class="me-2">◎</span>ตรวจสอบตำแหน่ง GPS</button>
+        <p class="helper-text mt-2 mb-0">โปรดอนุญาต Location ในเบราว์เซอร์และเปิดบริการตำแหน่งของอุปกรณ์ ระบบไม่สามารถเปิด GPS ให้โดยอัตโนมัติได้</p>
+      </section>
+    </div>
+
+    <div class="col-lg-5">
+      <section class="panel-card h-100">
+        <div class="section-heading"><div><span class="step">ขั้นตอนที่ 3</span><h2>ถ่ายภาพใบหน้า</h2></div><span class="heading-icon">📷</span></div>
+        <div class="camera-frame" id="cameraFrame">
+          <video id="cameraVideo" autoplay playsinline muted class="d-none"></video>
+          <canvas id="photoCanvas" class="d-none"></canvas>
+          <div id="cameraPlaceholder" class="camera-placeholder"><div class="camera-symbol">◉</div><strong>Camera Preview</strong><small>ภาพถ่ายจะปรากฏบริเวณนี้</small></div>
+          <img id="photoPreview" class="d-none" alt="ภาพถ่ายนักเรียน">
+          <div class="camera-guide" id="cameraGuide"></div>
+        </div>
+        <div class="d-grid gap-2 mt-3">
+          <button class="btn btn-outline-primary" id="startCameraBtn">เปิดกล้อง</button>
+          <div class="row g-2">
+            <div class="col"><button class="btn btn-light w-100" id="retakeBtn" disabled>ถ่ายใหม่</button></div>
+            <div class="col"><button class="btn btn-primary w-100" id="captureBtn" disabled>ถ่ายภาพ</button></div>
+          </div>
+        </div>
+        <div class="privacy-note mt-3">🔒 ภาพถ่ายถูกจัดเก็บใน Google Drive แยกตามรหัสนักเรียน และผู้ใช้ทั่วไปไม่สามารถเปิดดูได้</div>
+      </section>
+    </div>
+  </div>
+
+  <section class="submit-panel mt-4">
+    <div><strong>พร้อมลงทะเบียนแล้วหรือยัง?</strong><p class="mb-0">ระบบจะตรวจสอบข้อมูลและพื้นที่อีกครั้งก่อนบันทึก</p></div>
+    <button id="registerBtn" class="btn btn-success btn-lg px-4" disabled>ยืนยันการลงทะเบียน <span class="ms-2">→</span></button>
+  </section>
+
+  <section id="successPanel" class="success-panel d-none mt-4">
+    <div class="success-icon">✓</div><h2>ลงทะเบียนสำเร็จ</h2><p id="successDetail" class="mb-0"></p>
+  </section>
+</main>
+
+<footer class="app-footer"><div class="container">ระบบลงทะเบียนเข้าร่วมกิจกรรมด้วย GPS · Google Apps Script & Google Sheets</div></footer>
+
+<!-- Admin modal -->
+<div class="modal fade" id="adminModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">ระบบผู้ดูแลกิจกรรม</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div id="adminLoginBox" class="admin-login mx-auto">
+        <h4>เข้าสู่ระบบเจ้าหน้าที่</h4><p class="text-muted">กรุณากรอกรหัส PIN สำหรับผู้ดูแลระบบ</p>
+        <input type="password" id="adminPin" class="form-control form-control-lg mb-3" placeholder="Admin PIN">
+        <button class="btn btn-primary w-100" id="adminLoginBtn">เข้าสู่ระบบ</button>
+      </div>
+      <div id="adminDashboard" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">ภาพรวมระบบ</h4><button class="btn btn-sm btn-outline-danger" id="adminLogoutBtn">ออกจากระบบ</button></div>
+        <div class="row g-3 mb-4" id="statsCards"></div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h5 class="mb-0">จัดการกิจกรรม</h5><button class="btn btn-primary btn-sm" id="newActivityBtn">+ เพิ่มกิจกรรม</button></div>
+        <div class="table-responsive mb-4"><table class="table table-hover align-middle"><thead><tr><th>กิจกรรม</th><th>วันที่</th><th>รัศมี</th><th>สถานะ</th><th></th></tr></thead><tbody id="activitiesTable"></tbody></table></div>
+        <h5>รายการลงทะเบียนล่าสุด</h5>
+        <div class="table-responsive"><table class="table table-sm table-hover align-middle"><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>กิจกรรม</th><th>ระยะ</th><th>ภาพ</th></tr></thead><tbody id="attendanceTable"></tbody></table></div>
+        <div class="alert alert-info small mt-3 mb-0">เพิ่ม/แก้ไขรายชื่อนักเรียนโดยกรอกข้อมูลในชีต Students โดยตรง และกำหนด Status เป็น ACTIVE</div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- Activity editor -->
+<div class="modal fade" id="activityModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">ข้อมูลกิจกรรม</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" id="editActivityId">
+    <label class="form-label">ชื่อกิจกรรม</label><input id="editActivityName" class="form-control mb-2">
+    <label class="form-label">วันที่ (YYYY-MM-DD)</label><input id="editActivityDate" type="date" class="form-control mb-2">
+    <div class="row"><div class="col"><label class="form-label">เริ่ม</label><input id="editStart" type="time" class="form-control mb-2"></div><div class="col"><label class="form-label">สิ้นสุด</label><input id="editEnd" type="time" class="form-control mb-2"></div></div>
+    <div class="row"><div class="col"><label class="form-label">Latitude</label><input id="editLat" type="number" step="any" class="form-control mb-2"></div><div class="col"><label class="form-label">Longitude</label><input id="editLng" type="number" step="any" class="form-control mb-2"></div></div>
+    <div class="row"><div class="col"><label class="form-label">รัศมี (เมตร)</label><input id="editRadius" type="number" min="10" class="form-control mb-2" value="100"></div><div class="col"><label class="form-label">GPS Accuracy สูงสุด</label><input id="editAccuracy" type="number" min="5" class="form-control mb-2" value="50"></div></div>
+    <label class="form-label">รายละเอียด</label><textarea id="editDescription" class="form-control mb-2" rows="2"></textarea>
+    <div class="form-check"><input id="editActive" type="checkbox" class="form-check-input"><label class="form-check-label" for="editActive">เปิดรับลงทะเบียน</label></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button><button class="btn btn-primary" id="saveActivityBtn">บันทึกกิจกรรม</button></div>
+</div></div></div>
+
+<div id="loadingOverlay" class="loading-overlay d-none"><div class="spinner-border text-light"></div><strong class="mt-3">กำลังดำเนินการ...</strong></div>
+<div id="toastArea" class="toast-area"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>
